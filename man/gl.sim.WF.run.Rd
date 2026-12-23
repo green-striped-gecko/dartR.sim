@@ -8,6 +8,7 @@ gl.sim.WF.run(
   file_var,
   ref_table,
   x = NULL,
+  founder_freq = NULL,
   file_dispersal = NULL,
   number_iterations = 1,
   every_gen = 10,
@@ -30,6 +31,14 @@ gl.sim.WF.run(
 
 \item{x}{Genlight object containing the SNP data to extract
 values for some simulation variables (see details) [default NULL].}
+
+\item{founder_freq}{Alternative-allele frequencies for the founders,
+replacing those that real_freq takes from x. One numeric vector of length
+loci_number (recycled to every population), or a list of one such vector
+per population in the order of the populations. Use it when the frequencies
+of x are biased, e.g. x is a sample of close relatives. Needs
+real_freq = TRUE and real_freq_shrink is not applied to it
+[default NULL, frequencies taken from x].}
 
 \item{file_dispersal}{Path of the file with the dispersal table created with
 the function \code{\link{gl.sim.create_dispersal}} [default NULL].}
