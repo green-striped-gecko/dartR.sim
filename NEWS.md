@@ -1,5 +1,12 @@
 # dartR.sim 1.3.0
 
+* `gl.sim.WF.run()` gains a `founder_freq` argument (default NULL) that sets
+  the founders' alternative-allele frequencies directly, replacing those
+  `real_freq` takes from `x`. One vector per population, or a single vector
+  recycled to all; each of length `loci_number`. It needs `real_freq = TRUE`
+  and `real_freq_shrink` is not applied to it. Use it when the frequencies of
+  `x` are biased, e.g. `x` is a sample of close relatives.
+
 * The `gl.sim.WF.run()` call (about 20 s) in the examples of
   `gl.sim.WF.run()` and `gl.sim.WF.table()` is wrapped in `\donttest{}` to
   keep the CRAN example run short.

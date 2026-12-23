@@ -868,3 +868,39 @@ test_that("real_freq gives identical results from a file-backed object", {
   b <- do.call(wf_run, c(args, list(x = f)))
   expect_identical(b, a)
 })
+
+test_that("founder_freq sets the founders' allele frequencies, not x", {
+  x <- gl.compliance.check(testset.gl[1:30, 1:40], verbose = 0)
+  pop(x) <- factor(rep("one", nInd(x)))
+  x <- gl.compliance.check(x, verbose = 0)
+  n.chunks <- max(nLoc(x) - 1, 1)
+  # real loci (chunk_neutral_loci = 0), so the reference matches x's loci and
+  # founder_freq lines up one value per locus
+  rt <- wf_ref(x = x, real_freq = TRUE, chunk_neutral_loci = 0,
+               chunk_number = n.chunks, chunk_cM = 1000 / n.chunks)
+  nl <- nrow(rt$reference)
+  run_ff <- function(ff) {
+    wf_run(rt, seed = 1, x = x, real_freq = TRUE, real_pops = TRUE,
+           population_size_phase2 = "100", number_pops_phase2 = 1,
+           gen_number_phase2 = 3, sample_percent = 100,
+           store_founders = TRUE, founder_freq = ff)
+  }
+  g0_freq <- function(res) {
+    g0 <- res[[1]][["generation_0"]]
+    mean(colMeans(as.matrix(g0), na.rm = TRUE) / 2, na.rm = TRUE)
+  }
+  supplied <- g0_freq(run_ff(rep(0.8, nl)))
+  from_x <- g0_freq(run_ff(NULL))
+  # founders drawn at the supplied 0.8, well above the frequencies of x
+  expect_equal(supplied, 0.8, tolerance = 0.08)
+  expect_lt(from_x, 0.6)
+  expect_gt(supplied - from_x, 0.2)
+  # one frequency per locus is required
+  expect_error(run_ff(rep(0.8, 5)), "founder_freq")
+})
+
+test_that("founder_freq needs real_freq = TRUE", {
+  expect_error(
+    wf_run(wf_ref(), seed = 1, founder_freq = c(0.2, 0.3, 0.4)),
+    "founder_freq needs real_freq")
+})

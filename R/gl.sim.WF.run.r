@@ -18,6 +18,13 @@
 #' \code{\link{gl.sim.WF.table}} [required].
 #' @param x Genlight object containing the SNP data to extract
 #' values for some simulation variables (see details) [default NULL].
+#' @param founder_freq Alternative-allele frequencies for the founders,
+#' replacing those that real_freq takes from x. One numeric vector of length
+#' loci_number (recycled to every population), or a list of one such vector
+#' per population in the order of the populations. Use it when the frequencies
+#' of x are biased, e.g. x is a sample of close relatives. Needs
+#' real_freq = TRUE and real_freq_shrink is not applied to it
+#' [default NULL, frequencies taken from x].
 #' @param file_dispersal Path of the file with the dispersal table created with
 #' the function \code{\link{gl.sim.create_dispersal}} [default NULL]. 
 #' @param number_iterations Number of iterations of the simulations [default 1].
@@ -239,6 +246,7 @@
 gl.sim.WF.run <- function(file_var,
                           ref_table,
                           x = NULL,
+                          founder_freq = NULL,
                           file_dispersal = NULL,
                           number_iterations = 1,
                           every_gen = 10,
@@ -658,7 +666,36 @@ gl.sim.WF.run <- function(file_var,
     # so frequencies are ordered by position too
     pop_list_freq <- rep(NA, number_pops)
     freq_shrink_lambda <- NULL
-    if (real_freq == TRUE) {
+    # founder_freq supplies the founders' alternative-allele frequencies
+    # directly, replacing those that real_freq takes from x (e.g. when x is a
+    # sample of close relatives, whose allele frequencies are biased). One
+    # vector per population in the order of the populations, or a single
+    # vector recycled to every population; each of length loci_number. It
+    # needs real_freq = TRUE (the real loci) and real_freq_shrink is not
+    # applied to it
+    if (!is.null(founder_freq)) {
+      if (real_freq != TRUE) {
+        stop(error("  founder_freq needs real_freq = TRUE\n"))
+      }
+      ff <- if (is.list(founder_freq)) founder_freq else
+        rep(list(founder_freq), number_pops)
+      if (length(ff) != number_pops) {
+        stop(error("  founder_freq must be one vector, or a list of one",
+                   " vector per population (", number_pops, ")\n"))
+      }
+      pop_list_freq <- lapply(ff, function(f) {
+        if (!is.numeric(f) || length(f) != loci_number || anyNA(f) ||
+            any(f < 0 | f > 1)) {
+          stop(error("  each founder_freq vector must hold loci_number (",
+                     loci_number, ") frequencies between 0 and 1 with no NA\n"))
+        }
+        f
+      })
+      if (verbose >= 2) {
+        message(report("  Founder frequencies supplied; the frequencies of x",
+                       "are not used\n"))
+      }
+    } else if (real_freq == TRUE) {
       x_freq <- x
       if (real_loc == TRUE) {
         loc_to_keep <- which(as.character(x@chromosome) == chromosome_name)
